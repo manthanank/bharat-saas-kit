@@ -12,6 +12,15 @@
   "publishConfig": {
     "access": "public"
   },
+  "homepage": "https://github.com/manthanank/bharat-saas-kit/tree/main/packages/pg-rls#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manthanank/bharat-saas-kit.git",
+    "directory": "packages/pg-rls"
+  },
+  "bugs": {
+    "url": "https://github.com/manthanank/bharat-saas-kit/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
