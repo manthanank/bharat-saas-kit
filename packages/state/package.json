@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "Role-gated declarative state machines (Order KDS & Approval Workflow presets) and atomic IST daily token queue simulator.",
   "license": "MIT",
+  "author": "Manthan Ankolekar",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": ["state-machine", "workflow", "rbac", "token-queue", "ist", "kds", "idempotency"],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

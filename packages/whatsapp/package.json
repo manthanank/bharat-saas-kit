@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "Meta WhatsApp Cloud API HMAC-SHA256 verification, two-way command parsing, opt-in-guarded wa.me fallbacks, and quiet-hours-aware durable webhook outbox dispatcher.",
   "license": "MIT",
+  "author": "Manthan Ankolekar",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": ["whatsapp", "meta-cloud-api", "webhook", "outbox", "dlq", "wa-me", "india"],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

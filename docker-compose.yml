@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bsk
+      POSTGRES_PASSWORD: bsk_local_only_password
+      POSTGRES_DB: bsk_test
+    ports:
+      - "54329:5432"
+    volumes:
+      - ./packages/pg-rls/sql:/sql:ro
+      - ./packages/pg-rls/verify:/verify:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bsk -d bsk_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

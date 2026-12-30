@@ -26,6 +26,7 @@ describe("@bharat-saas-kit/pg-rls", () => {
 
     const rpcs = loadSqlMigration("0003_atomic_rpcs.sql");
     assert.match(rpcs, /for update skip locked/);
+    assert.match(rpcs, /coalesce\(p_limit, 20\)/);
     assert.match(rpcs, /AMOUNT_MISMATCH/);
 
     assert.throws(() => loadSqlMigration("../package.json"));

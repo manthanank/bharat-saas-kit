@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "Reusable PostgreSQL/Supabase multi-tenant RLS SQL blueprints (dual JWT + GUC identity, atomic IST UPI confirmation, SKIP LOCKED outbox) and typed withRlsContext helper.",
   "license": "MIT",
+  "author": "Manthan Ankolekar",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": ["postgresql", "supabase", "rls", "multi-tenant", "row-level-security", "sql", "outbox"],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

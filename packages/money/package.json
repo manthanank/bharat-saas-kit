@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "Zero-float integer-paise INR formatting, strict rupee parsing, GST CGST/SGST calculation, and CSV formula-injection escaping.",
   "license": "MIT",
+  "author": "Manthan Ankolekar",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": ["inr", "paise", "gst", "cgst", "sgst", "upi", "india", "csv", "currency"],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

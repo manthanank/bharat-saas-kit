@@ -147,7 +147,7 @@ begin
     where status in ('pending', 'retrying')
       and next_retry_at <= now()
     order by next_retry_at asc
-    limit greatest(1, least(p_limit, 200))
+    limit greatest(1, least(coalesce(p_limit, 20), 200))
     for update skip locked
   )
   update public.bsk_outbox_entries o

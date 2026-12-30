@@ -17,7 +17,9 @@
     "typecheck": "tsc -b --pretty false",
     "clean": "node -e \"const fs=require('fs'),p=require('path');for(const d of fs.readdirSync('packages')){for(const t of ['dist','tsconfig.tsbuildinfo'])fs.rmSync(p.join('packages',d,t),{recursive:true,force:true})}\"",
     "test": "npm run build && node --experimental-strip-types --test packages/*/test/*.test.ts",
-    "demo": "npm run build && node --experimental-strip-types examples/full-flow-demo/demo.ts"
+    "test:pg": "docker compose exec -T db sh -c \"psql -v ON_ERROR_STOP=1 -U bsk -d bsk_test -f /sql/0001_helpers.sql -f /sql/0002_tenancy_queue.sql -f /sql/0003_atomic_rpcs.sql -f /verify/verify_rls.sql\"",
+    "demo": "npm run build && node --experimental-strip-types examples/full-flow-demo/demo.ts",
+    "pack:check": "npm run build && npm pack --dry-run --workspaces"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

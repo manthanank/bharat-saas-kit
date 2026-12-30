@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "Constant-time HMAC/hex comparisons, scrypt password/PIN hashing, rotating QR nonces, scoped tokens, AES-256-GCM PII encryption with key rotation, blind indexing, rate limiting, and Haversine geofencing.",
   "license": "MIT",
+  "author": "Manthan Ankolekar",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": ["hmac", "aes-256-gcm", "scrypt", "blind-index", "nonce", "geofence", "rate-limit", "security"],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

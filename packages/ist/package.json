@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "Deterministic pure-epoch Asia/Kolkata (IST, UTC+05:30) timezone, quiet-hours, operating-hours, reminder-schedule, and countdown utilities.",
   "license": "MIT",
+  "author": "Manthan Ankolekar",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": ["ist", "asia-kolkata", "timezone", "india", "quiet-hours", "scheduler", "countdown"],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

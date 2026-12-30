@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "NPCI exact-amount UPI intent URI builder, Razorpay/Cashfree request helpers, and fail-closed raw-body HMAC-SHA256 webhook verification.",
   "license": "MIT",
+  "author": "Manthan Ankolekar",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": ["upi", "npci", "razorpay", "cashfree", "webhook", "hmac", "india", "payments"],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

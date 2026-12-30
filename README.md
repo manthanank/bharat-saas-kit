@@ -23,7 +23,18 @@ npm install
 npm run build
 npm test
 npm run demo
+npm run pack:check
 ```
+
+To verify PostgreSQL RLS policies and atomic RPCs against an ephemeral `postgres:16-alpine` container:
+
+```bash
+docker compose up -d db
+npm run test:pg
+docker compose down -v
+```
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md), [SECURITY.md](./SECURITY.md), and [CHANGELOG.md](./CHANGELOG.md) for development rules, release checklist, and vulnerability reporting.
 
 ## Security Guarantees
 
