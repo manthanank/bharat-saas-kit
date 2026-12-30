@@ -1,5 +1,7 @@
 # bharat-saas-kit
 
+**Docs & Overview:** https://bharat-saas-kit.vercel.app · **Case Study:** https://manthanank.dev/projects/bharat-saas-kit
+
 Zero-runtime-dependency TypeScript monorepo extracting battle-tested patterns for **India-first multi-tenant SaaS** — integer-paise INR/GST math, deterministic IST scheduling, crypto/nonces/geofencing, exact-amount UPI webhooks, WhatsApp outbox/fallbacks, role-gated state machines, and PostgreSQL/Supabase RLS blueprints.
 
 ## Packages
