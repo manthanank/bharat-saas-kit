@@ -1,0 +1,20 @@
+{
+  "name": "@bharat-saas-kit/state",
+  "version": "0.1.0",
+  "description": "Role-gated declarative state machines (Order KDS & Approval Workflow presets) and atomic IST daily token queue simulator.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "dependencies": {
+    "@bharat-saas-kit/ist": "0.1.0"
+  }
+}

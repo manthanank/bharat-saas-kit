@@ -1,0 +1,21 @@
+{
+  "name": "@bharat-saas-kit/upi",
+  "version": "0.1.0",
+  "description": "NPCI exact-amount UPI intent URI builder, Razorpay/Cashfree request helpers, and fail-closed raw-body HMAC-SHA256 webhook verification.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "dependencies": {
+    "@bharat-saas-kit/crypto": "0.1.0",
+    "@bharat-saas-kit/money": "0.1.0"
+  }
+}

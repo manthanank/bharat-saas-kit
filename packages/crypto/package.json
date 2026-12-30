@@ -1,0 +1,17 @@
+{
+  "name": "@bharat-saas-kit/crypto",
+  "version": "0.1.0",
+  "description": "Constant-time HMAC/hex comparisons, scrypt password/PIN hashing, rotating QR nonces, scoped tokens, AES-256-GCM PII encryption with key rotation, blind indexing, rate limiting, and Haversine geofencing.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"]
+}

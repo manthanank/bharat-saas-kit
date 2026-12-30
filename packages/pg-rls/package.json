@@ -1,0 +1,17 @@
+{
+  "name": "@bharat-saas-kit/pg-rls",
+  "version": "0.1.0",
+  "description": "Reusable PostgreSQL/Supabase multi-tenant RLS SQL blueprints (dual JWT + GUC identity, atomic IST UPI confirmation, SKIP LOCKED outbox) and typed withRlsContext helper.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "sql", "README.md"]
+}

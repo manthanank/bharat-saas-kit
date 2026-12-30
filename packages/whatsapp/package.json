@@ -1,0 +1,21 @@
+{
+  "name": "@bharat-saas-kit/whatsapp",
+  "version": "0.1.0",
+  "description": "Meta WhatsApp Cloud API HMAC-SHA256 verification, two-way command parsing, opt-in-guarded wa.me fallbacks, and quiet-hours-aware durable webhook outbox dispatcher.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "dependencies": {
+    "@bharat-saas-kit/crypto": "0.1.0",
+    "@bharat-saas-kit/ist": "0.1.0"
+  }
+}
