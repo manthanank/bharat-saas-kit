@@ -199,16 +199,18 @@ export function nextAllowedSendTimeIst(
 export function isOpenNowIst(hours: OperatingHours, now: Date | string | number = new Date()): boolean {
   if (hours.is24x7) return true;
   const p = getIstParts(now);
-  if (!hours.days.includes(p.weekday)) return false;
-
   const currentMin = p.hour * 60 + p.minute;
   const openMin = parseTimeToMinutes(hours.open);
   const closeMin = parseTimeToMinutes(hours.close);
 
   if (closeMin >= openMin) {
-    return currentMin >= openMin && currentMin <= closeMin;
+    return hours.days.includes(p.weekday) && currentMin >= openMin && currentMin <= closeMin;
   }
-  return currentMin >= openMin || currentMin <= closeMin;
+  const prevWeekday = (p.weekday + 6) % 7;
+  return (
+    (hours.days.includes(p.weekday) && currentMin >= openMin) ||
+    (hours.days.includes(prevWeekday) && currentMin <= closeMin)
+  );
 }
 
 export interface ReminderSlot {

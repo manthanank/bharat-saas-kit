@@ -24,13 +24,29 @@ declare
   v_order public.bsk_orders%rowtype;
   v_today date;
   v_token integer;
-  v_existing_event uuid;
+  v_existing_event public.bsk_webhook_events%rowtype;
 begin
-  select id into v_existing_event
+  select * into v_existing_event
   from public.bsk_webhook_events
   where event_id = p_event_id;
 
-  if v_existing_event is not null then
+  if found then
+    if v_existing_event.order_id is distinct from p_order_id then
+      return jsonb_build_object(
+        'ok', false,
+        'duplicate', true,
+        'code', 'EVENT_ID_ORDER_MISMATCH',
+        'error', 'Event ID was already recorded for a different order'
+      );
+    end if;
+    if v_existing_event.status <> 'CONFIRMED' and v_existing_event.status <> 'DUPLICATE_ALREADY_PAID' then
+      return jsonb_build_object(
+        'ok', false,
+        'duplicate', true,
+        'code', v_existing_event.status,
+        'error', format('Event ID was previously rejected with status %s', v_existing_event.status)
+      );
+    end if;
     select * into v_order from public.bsk_orders where id = p_order_id;
     return jsonb_build_object(
       'ok', true,
@@ -49,7 +65,11 @@ begin
   if not found then
     insert into public.bsk_webhook_events (provider, event_id, payment_ref, signature_valid, amount_paise, payload, status)
     values (p_provider, p_event_id, p_payment_ref, true, p_amount_paise, p_payload, 'ORDER_NOT_FOUND');
-    raise exception 'Order not found: %', p_order_id using errcode = 'P0002';
+    return jsonb_build_object(
+      'ok', false,
+      'code', 'ORDER_NOT_FOUND',
+      'error', format('Order not found: %s', p_order_id)
+    );
   end if;
 
   if v_order.payment_status = 'PAID' then
@@ -64,16 +84,24 @@ begin
     );
   end if;
 
-  if p_amount_paise <> v_order.total_paise then
+  if p_amount_paise is null or p_amount_paise <= 0 or p_amount_paise is distinct from v_order.total_paise then
     insert into public.bsk_webhook_events (provider, event_id, payment_ref, order_id, signature_valid, amount_paise, payload, status)
     values (p_provider, p_event_id, p_payment_ref, v_order.id, true, p_amount_paise, p_payload, 'AMOUNT_MISMATCH');
-    raise exception 'Amount mismatch: expected %, got %', v_order.total_paise, p_amount_paise using errcode = '22023';
+    return jsonb_build_object(
+      'ok', false,
+      'code', 'AMOUNT_MISMATCH',
+      'error', format('Amount mismatch: expected %s, got %s', v_order.total_paise, p_amount_paise)
+    );
   end if;
 
   if v_order.status = 'CANCELLED' or v_order.payment_status = 'REFUNDED' then
     insert into public.bsk_webhook_events (provider, event_id, payment_ref, order_id, signature_valid, amount_paise, payload, status)
     values (p_provider, p_event_id, p_payment_ref, v_order.id, true, p_amount_paise, p_payload, 'ORDER_NOT_PAYABLE');
-    raise exception 'Order is in non-payable state: %', v_order.status using errcode = '22023';
+    return jsonb_build_object(
+      'ok', false,
+      'code', 'ORDER_NOT_PAYABLE',
+      'error', format('Order is in non-payable state: %s', v_order.status)
+    );
   end if;
 
   v_today := app.ist_business_date(now());
@@ -144,14 +172,20 @@ begin
   with due as (
     select id
     from public.bsk_outbox_entries
-    where status in ('pending', 'retrying')
-      and next_retry_at <= now()
+    where (
+        status in ('pending', 'retrying')
+        and next_retry_at <= now()
+      )
+      or (
+        status = 'processing'
+        and (claimed_at is null or claimed_at < now() - interval '5 minutes')
+      )
     order by next_retry_at asc
     limit greatest(1, least(coalesce(p_limit, 20), 200))
     for update skip locked
   )
   update public.bsk_outbox_entries o
-  set status = 'processing'
+  set status = 'processing', claimed_at = now()
   from due
   where o.id = due.id
   returning o.*;

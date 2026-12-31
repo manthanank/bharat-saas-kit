@@ -33,10 +33,10 @@ export function createStateMachine<
 >(config: StateMachineConfig<TState, TActor, TMeta>): StateMachine<TState, TActor, TMeta> {
   return {
     allowedNext(from: TState): readonly TState[] {
-      return config.transitions[from] ?? [];
+      return Object.hasOwn(config.transitions, from) ? config.transitions[from] : [];
     },
     canTransition(from: TState, to: TState, actor: TActor, meta?: TMeta): TransitionResult {
-      const next = config.transitions[from] ?? [];
+      const next = Object.hasOwn(config.transitions, from) ? config.transitions[from] : [];
       if (!next.includes(to)) {
         return {
           allowed: false,
@@ -134,11 +134,20 @@ export function createApprovalWorkflowMachine() {
       SKIPPED: ["IN_PROGRESS"],
     },
     guard({ to, actor, meta }) {
-      if (to === "SUBMITTED" && (!meta?.approvedAt || !meta?.approvedByUserId)) {
-        return {
-          allowed: false,
-          reason: "Explicit human approval (approvedAt + approvedByUserId) is required before SUBMITTED.",
-        };
+      if (to === "SUBMITTED") {
+        const hasApprover = typeof meta?.approvedByUserId === "string" && meta.approvedByUserId.trim().length > 0;
+        const approvedMs =
+          meta?.approvedAt instanceof Date
+            ? meta.approvedAt.getTime()
+            : typeof meta?.approvedAt === "string" && meta.approvedAt.trim().length > 0
+              ? Date.parse(meta.approvedAt)
+              : Number.NaN;
+        if (!hasApprover || !Number.isFinite(approvedMs)) {
+          return {
+            allowed: false,
+            reason: "Explicit human approval (approvedAt + approvedByUserId) is required before SUBMITTED.",
+          };
+        }
       }
       if ((to === "WON" || to === "LOST") && actor === "WHATSAPP_OWNER") {
         return {
@@ -174,7 +183,11 @@ export interface QueueOrderRecord {
 
 export type ConfirmPaymentOutcome =
   | { ok: true; duplicate: boolean; order: QueueOrderRecord }
-  | { ok: false; code: "NOT_FOUND" | "AMOUNT_MISMATCH" | "NOT_PAYABLE"; error: string };
+  | {
+      ok: false;
+      code: "NOT_FOUND" | "AMOUNT_MISMATCH" | "NOT_PAYABLE" | "EVENT_ID_ORDER_MISMATCH";
+      error: string;
+    };
 
 export interface IstTokenQueue {
   registerOrder(params: { id: string; tenantId: string; expectedAmountPaise: number }): QueueOrderRecord;
@@ -192,7 +205,7 @@ export interface IstTokenQueue {
 
 export function createIstTokenQueue(): IstTokenQueue {
   const orders = new Map<string, QueueOrderRecord>();
-  const processedEvents = new Set<string>();
+  const processedEvents = new Map<string, { orderId: string; status: string }>();
   const counters = new Map<string, number>(); // key: `${tenantId}:${YYYY-MM-DD}`
 
   function nextToken(tenantId: string, now: Date = new Date()) {
@@ -231,10 +244,25 @@ export function createIstTokenQueue(): IstTokenQueue {
     },
 
     confirmPayment({ orderId, eventId, paymentRef, amountPaise, now = new Date() }) {
-      if (processedEvents.has(eventId)) {
+      const priorEvent = processedEvents.get(eventId);
+      if (priorEvent) {
+        if (priorEvent.orderId !== orderId) {
+          return {
+            ok: false,
+            code: "EVENT_ID_ORDER_MISMATCH",
+            error: `Event ID '${eventId}' was already processed for a different order`,
+          };
+        }
         const existing = orders.get(orderId);
         if (!existing) {
           return { ok: false, code: "NOT_FOUND", error: `Order not found: ${orderId}` };
+        }
+        if (priorEvent.status !== "CONFIRMED") {
+          return {
+            ok: false,
+            code: "NOT_PAYABLE",
+            error: `Event ID '${eventId}' was previously recorded as ${priorEvent.status}`,
+          };
         }
         return { ok: true, duplicate: true, order: { ...existing } };
       }
@@ -245,11 +273,11 @@ export function createIstTokenQueue(): IstTokenQueue {
       }
 
       if (order.paymentStatus === "PAID") {
-        processedEvents.add(eventId);
+        processedEvents.set(eventId, { orderId: order.id, status: "CONFIRMED" });
         return { ok: true, duplicate: true, order: { ...order } };
       }
 
-      if (amountPaise !== order.expectedAmountPaise) {
+      if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0 || amountPaise !== order.expectedAmountPaise) {
         return {
           ok: false,
           code: "AMOUNT_MISMATCH",
@@ -272,7 +300,7 @@ export function createIstTokenQueue(): IstTokenQueue {
       order.status = "PREPARING";
       order.paymentRef = paymentRef;
       order.paidAt = now.toISOString();
-      processedEvents.add(eventId);
+      processedEvents.set(eventId, { orderId: order.id, status: "CONFIRMED" });
 
       return { ok: true, duplicate: false, order: { ...order } };
     },

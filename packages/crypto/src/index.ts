@@ -218,6 +218,9 @@ export function signScopedToken<T extends object>(
   ttlSeconds: number,
   nowUnix: number = Math.floor(Date.now() / 1000),
 ): string {
+  if (!Number.isFinite(ttlSeconds) || ttlSeconds <= 0) {
+    throw new RangeError("ttlSeconds must be a positive finite number");
+  }
   const envelope: TokenEnvelope<T> = { data, exp: nowUnix + ttlSeconds };
   const payload = Buffer.from(JSON.stringify(envelope), "utf8").toString("base64url");
   const sig = computeHmacBase64Url(secret, payload);
@@ -238,7 +241,7 @@ export function verifyScopedToken<T extends object>(
   if (!timingSafeEqualStr(sig, expected)) return null;
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as TokenEnvelope<T>;
-    if (!parsed || typeof parsed.exp !== "number" || nowUnix > parsed.exp) {
+    if (!parsed || typeof parsed.exp !== "number" || !Number.isFinite(parsed.exp) || nowUnix > parsed.exp) {
       return null;
     }
     return parsed.data;
@@ -270,32 +273,45 @@ export function parseKeyHex(hex: string, label = "Key"): Buffer {
  * Encrypts sensitive PII (phone, GSTIN, Udyam, ID docs) with AES-256-GCM.
  * Output format: `<keyVersion>:<ivHex>:<authTagHex>:<ciphertextHex>`
  */
-export function encryptPii(plaintext: string, keyring: Keyring): string {
-  const key = keyring.keys[keyring.activeVersion];
+export function encryptPii(plaintext: string, keyring: Keyring, aad?: string | Buffer): string {
+  const key = Object.hasOwn(keyring.keys, keyring.activeVersion) ? keyring.keys[keyring.activeVersion] : undefined;
   if (!key || key.length !== 32) {
     throw new Error(`Missing 32-byte key for active version '${keyring.activeVersion}'`);
   }
   const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv(AES_ALGO, key, iv);
+  const cipher = createCipheriv(AES_ALGO, key, iv, { authTagLength: 16 });
+  const versionAad = Buffer.from(keyring.activeVersion, "utf8");
+  cipher.setAAD(aad ? Buffer.concat([versionAad, Buffer.from("\0"), Buffer.from(aad)]) : versionAad);
   const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   const authTag = cipher.getAuthTag();
   return `${keyring.activeVersion}:${iv.toString("hex")}:${authTag.toString("hex")}:${ciphertext.toString("hex")}`;
 }
 
-export function decryptPii(encoded: string, keyring: Keyring): string {
+export function decryptPii(encoded: string, keyring: Keyring, aad?: string | Buffer): string {
   const parts = encoded.split(":");
   if (parts.length !== 4) {
     throw new Error("Invalid encrypted PII format");
   }
   const [version, ivHex, tagHex, ctHex] = parts;
-  if (!version || !ivHex || !tagHex || !ctHex) {
+  if (!version || !ivHex || !tagHex || ctHex === undefined) {
     throw new Error("Malformed encrypted PII payload");
   }
-  const key = keyring.keys[version];
+  if (!/^[0-9a-fA-F]{24}$/.test(ivHex)) {
+    throw new Error("Invalid GCM IV length");
+  }
+  if (!/^[0-9a-fA-F]{32}$/.test(tagHex)) {
+    throw new Error("Invalid GCM auth tag length");
+  }
+  if (ctHex.length % 2 !== 0 || (ctHex.length > 0 && !/^[0-9a-fA-F]+$/.test(ctHex))) {
+    throw new Error("Invalid ciphertext hex");
+  }
+  const key = Object.hasOwn(keyring.keys, version) ? keyring.keys[version] : undefined;
   if (!key || key.length !== 32) {
     throw new Error(`Unknown encryption key version '${version}'`);
   }
-  const decipher = createDecipheriv(AES_ALGO, key, Buffer.from(ivHex, "hex"));
+  const decipher = createDecipheriv(AES_ALGO, key, Buffer.from(ivHex, "hex"), { authTagLength: 16 });
+  const versionAad = Buffer.from(version, "utf8");
+  decipher.setAAD(aad ? Buffer.concat([versionAad, Buffer.from("\0"), Buffer.from(aad)]) : versionAad);
   decipher.setAuthTag(Buffer.from(tagHex, "hex"));
   const plaintext = Buffer.concat([decipher.update(Buffer.from(ctHex, "hex")), decipher.final()]);
   return plaintext.toString("utf8");
@@ -398,6 +414,12 @@ export function createRateLimiter(options?: { maxEntries?: number }): RateLimite
           const active = ts.filter((t) => t > cutoff);
           if (active.length === 0) store.delete(k);
           else store.set(k, active);
+        }
+        // Evict oldest keys if active entries still exceed maxEntries
+        while (store.size > maxEntries) {
+          const oldestKey = store.keys().next().value;
+          if (oldestKey === undefined) break;
+          store.delete(oldestKey);
         }
       }
 

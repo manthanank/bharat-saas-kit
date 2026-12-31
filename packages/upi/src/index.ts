@@ -236,9 +236,9 @@ export function verifyUpiWebhook(
       return { ok: false, status: 401, error: "Invalid Razorpay webhook signature" };
     }
     const allowedEvents = options?.razorpayEvents ?? ["payment.captured", "qr_code.credited"];
-    const event = typeof parsed.event === "string" ? parsed.event : "";
-    if (event && !allowedEvents.includes(event)) {
-      return { ok: true, ignored: true, reason: `Ignored Razorpay event: ${event}` };
+    const event = typeof parsed.event === "string" ? parsed.event.trim() : "";
+    if (!event || !allowedEvents.includes(event)) {
+      return { ok: true, ignored: true, reason: `Ignored Razorpay event: ${event || "(missing)"}` };
     }
     const payloadObj = parsed.payload as
       | { payment?: { entity?: Record<string, unknown> } }
@@ -273,7 +273,7 @@ export function verifyUpiWebhook(
       return { ok: false, status: 401, error: "Invalid Cashfree webhook signature" };
     }
     const tsNum = Number(cfTimestamp);
-    if (Number.isFinite(tsNum) && Math.abs(nowMs - tsNum) > maxReplayAgeMs) {
+    if (!Number.isFinite(tsNum) || Math.abs(nowMs - tsNum) > maxReplayAgeMs) {
       return { ok: false, status: 401, error: "Cashfree webhook timestamp outside replay window" };
     }
     const dataObj = (parsed.data ?? {}) as {

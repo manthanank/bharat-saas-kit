@@ -47,9 +47,7 @@ export async function withRlsContext<T>(
   try {
     await client.query("SELECT set_config('app.current_user_id', $1, true)", [ctx.userId]);
     await client.query("SELECT set_config('app.current_user_role', $1, true)", [ctx.role]);
-    if (ctx.tenantId) {
-      await client.query("SELECT set_config('app.current_tenant_id', $1, true)", [ctx.tenantId]);
-    }
+    await client.query("SELECT set_config('app.current_tenant_id', $1, true)", [ctx.tenantId ?? ""]);
     const result = await fn(client);
     await client.query("COMMIT");
     return result;

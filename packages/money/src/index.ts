@@ -184,7 +184,7 @@ export function computeSharePct(part: number, total: number): number {
  */
 export function escapeCsvCell(value: string | number | boolean | null | undefined): string {
   const raw = value == null ? "" : String(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  const safe = /^[\s\uFEFF]*[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   if (/[",\n\r]/.test(safe)) {
     return `"${safe.replaceAll('"', '""')}"`;
   }

@@ -28,7 +28,7 @@ create table if not exists public.bsk_tenants (
   id         uuid primary key default gen_random_uuid(),
   slug       text not null unique check (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'),
   name       text not null check (char_length(name) between 2 and 120),
-  upi_vpa    text not null check (char_length(upi_vpa) between 5 and 120),
+  upi_vpa    text not null check (char_length(upi_vpa) between 5 and 120 and upi_vpa ~ '^[^@\s]{2,}@[^@\s]{2,}$'),
   currency   text not null default 'INR' check (currency = 'INR'),
   timezone   text not null default 'Asia/Kolkata' check (timezone = 'Asia/Kolkata'),
   is_open    boolean not null default true,
@@ -100,6 +100,7 @@ create table if not exists public.bsk_outbox_entries (
   attempt_count    integer not null default 0 check (attempt_count >= 0),
   max_attempts     integer not null default 5 check (max_attempts >= 1),
   next_retry_at    timestamptz not null default now(),
+  claimed_at       timestamptz,
   last_http_status integer,
   last_error       text,
   delivered_at     timestamptz,
@@ -213,7 +214,12 @@ create policy bsk_audit_select_manager on public.bsk_audit_logs
 
 drop policy if exists bsk_audit_insert_auth on public.bsk_audit_logs;
 create policy bsk_audit_insert_auth on public.bsk_audit_logs
-  for insert with check (app.current_user_id() is not null);
+  for insert with check (
+    app.current_user_id() is not null
+    and actor_id = app.current_user_id()
+    and tenant_id is not null
+    and private.has_tenant_role(tenant_id, array['OWNER','MANAGER','CASHIER','STAFF']::public.bsk_member_role[])
+  );
 
 drop policy if exists bsk_audit_no_update on public.bsk_audit_logs;
 create policy bsk_audit_no_update on public.bsk_audit_logs

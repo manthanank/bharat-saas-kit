@@ -71,21 +71,33 @@ declare
   v_expired integer;
   v_claimed integer;
 begin
-  -- Amount mismatch must raise 22023
-  begin
-    perform public.bsk_confirm_upi_payment(
-      '00000000-0000-4000-8000-000000000011',
-      'pay_bad',
-      12599,
-      'razorpay',
-      'evt_bad_amount',
-      '{}'::jsonb
-    );
-  exception when sqlstate '22023' then
-    v_rejected := true;
-  end;
-  if not v_rejected then
-    raise exception 'FAIL: expected AMOUNT_MISMATCH exception';
+  -- Amount mismatch must return structured error AND persist audit row
+  v_res := public.bsk_confirm_upi_payment(
+    '00000000-0000-4000-8000-000000000011',
+    'pay_bad',
+    12599,
+    'razorpay',
+    'evt_bad_amount',
+    '{}'::jsonb
+  );
+  if (v_res->>'ok')::boolean <> false or v_res->>'code' <> 'AMOUNT_MISMATCH' then
+    raise exception 'FAIL: expected AMOUNT_MISMATCH result, got %', v_res;
+  end if;
+  if not exists (select 1 from public.bsk_webhook_events where event_id = 'evt_bad_amount' and status = 'AMOUNT_MISMATCH') then
+    raise exception 'FAIL: expected AMOUNT_MISMATCH audit event to persist';
+  end if;
+
+  -- NULL amount must be rejected (cannot bypass <>)
+  v_res := public.bsk_confirm_upi_payment(
+    '00000000-0000-4000-8000-000000000011',
+    'pay_null',
+    null,
+    'razorpay',
+    'evt_null_amount',
+    '{}'::jsonb
+  );
+  if (v_res->>'ok')::boolean <> false or v_res->>'code' <> 'AMOUNT_MISMATCH' then
+    raise exception 'FAIL: expected AMOUNT_MISMATCH for NULL amount, got %', v_res;
   end if;
 
   -- Valid confirmation -> token #1
@@ -99,6 +111,19 @@ begin
   );
   if (v_res->>'duplicate')::boolean <> false or (v_res->>'token_number')::integer <> 1 then
     raise exception 'FAIL: expected token #1 non-duplicate, got %', v_res;
+  end if;
+
+  -- Replay same event_id on DIFFERENT order must be rejected
+  v_res := public.bsk_confirm_upi_payment(
+    '00000000-0000-4000-8000-000000000012',
+    'pay_alpha_1',
+    5000,
+    'razorpay',
+    'evt_alpha_1',
+    '{}'::jsonb
+  );
+  if (v_res->>'ok')::boolean <> false or v_res->>'code' <> 'EVENT_ID_ORDER_MISMATCH' then
+    raise exception 'FAIL: expected EVENT_ID_ORDER_MISMATCH on cross-order replay, got %', v_res;
   end if;
 
   -- Replay same event_id -> duplicate=true, same token #1
@@ -127,21 +152,17 @@ begin
     raise exception 'FAIL: expected sequential token #2, got %', v_res;
   end if;
 
-  -- Cancelled order must reject with 22023
-  begin
-    perform public.bsk_confirm_upi_payment(
-      '00000000-0000-4000-8000-000000000013',
-      'pay_cancelled',
-      3000,
-      'razorpay',
-      'evt_cancelled',
-      '{}'::jsonb
-    );
-  exception when sqlstate '22023' then
-    v_cancelled_rejected := true;
-  end;
-  if not v_cancelled_rejected then
-    raise exception 'FAIL: expected ORDER_NOT_PAYABLE exception for cancelled order';
+  -- Cancelled order must return structured error AND persist audit row
+  v_res := public.bsk_confirm_upi_payment(
+    '00000000-0000-4000-8000-000000000013',
+    'pay_cancelled',
+    3000,
+    'razorpay',
+    'evt_cancelled',
+    '{}'::jsonb
+  );
+  if (v_res->>'ok')::boolean <> false or v_res->>'code' <> 'ORDER_NOT_PAYABLE' then
+    raise exception 'FAIL: expected ORDER_NOT_PAYABLE for cancelled order, got %', v_res;
   end if;
 
   -- Expiry sweeps only past-due PENDING_PAYMENT orders
@@ -219,6 +240,15 @@ begin
   delete from public.bsk_audit_logs;
   get diagnostics v_count = row_count;
   if v_count <> 0 then raise exception 'FAIL: audit log DELETE affected % rows', v_count; end if;
+
+  -- Alpha MUST NOT be able to forge an audit log for Beta
+  begin
+    insert into public.bsk_audit_logs (tenant_id, actor_id, action, target_type, target_id)
+    values ('20000000-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000001', 'FORGED', 'tenant', 'tenant-beta');
+    raise exception 'FAIL: cross-tenant audit log forgery succeeded';
+  exception when insufficient_privilege then
+    null;
+  end;
 end $$;
 
 \echo 'PASS: All @bharat-saas-kit/pg-rls RLS isolation and atomic RPC checks succeeded.'
