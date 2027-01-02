@@ -7,6 +7,7 @@
     { "path": "./packages/upi" },
     { "path": "./packages/whatsapp" },
     { "path": "./packages/state" },
+    { "path": "./packages/sync" },
     { "path": "./packages/pg-rls" }
   ]
 }

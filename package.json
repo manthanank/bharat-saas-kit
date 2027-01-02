@@ -2,7 +2,7 @@
   "name": "bharat-saas-kit",
   "version": "0.1.0",
   "private": true,
-  "description": "Zero-runtime-dependency TypeScript toolkit for India-first multi-tenant SaaS: integer-paise INR/GST math, deterministic IST scheduling, crypto/nonces/geofence, exact-amount UPI webhooks, WhatsApp outbox, role-gated state machines, and Postgres/Supabase RLS.",
+  "description": "Zero-runtime-dependency TypeScript toolkit for India-first multi-tenant SaaS: integer-paise INR/GST math, deterministic IST scheduling, crypto/nonces/geofence, exact-amount UPI webhooks, WhatsApp outbox, role-gated state machines, offline-first sync queue, and Postgres/Supabase RLS.",
   "license": "MIT",
   "author": "Manthan Ankolekar",
   "homepage": "https://github.com/manthanank/bharat-saas-kit#readme",

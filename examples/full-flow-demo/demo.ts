@@ -20,6 +20,7 @@ import {
   parseWhatsAppCommand,
 } from "@bharat-saas-kit/whatsapp";
 import { createIstTokenQueue, createOrderStateMachine } from "@bharat-saas-kit/state";
+import { createIdempotencyLedger, createSyncQueue } from "@bharat-saas-kit/sync";
 import { listSqlMigrations } from "@bharat-saas-kit/pg-rls";
 
 // Full end-to-end India-first SaaS flow using synthetic demo data (zero secrets/PII).
@@ -141,3 +142,39 @@ console.log("9. Outbox delivered:", outbox.status, "IST created:", formatTimesta
 console.log("10. Command parsed:", parseWhatsAppCommand("YES A1B2C3"));
 console.log("11. Opt-out promo blocked:", buildOptInPromoWaMeLink({ phone: "9876543210", optIn: false, message: "Offer" }) === null);
 console.log("12. Bundled SQL migrations:", listSqlMigrations().join(", "));
+
+// 7. Offline Mutation Queue + Reconnect Flush + Server Idempotency Ledger
+const syncQueue = createSyncQueue<{ orderId: string; status: string }>({
+  removeOnSynced: true,
+});
+const ledger = createIdempotencyLedger();
+const offlineOp = await syncQueue.enqueue({
+  tenantId: tenant.id,
+  entityType: "delivery",
+  entityId: confirm.order.id,
+  op: "MARK_HANDED_OVER",
+  payload: { orderId: confirm.order.id, status: "COMPLETED" },
+  coalesce: "replace-pending",
+});
+const flushSummary = await syncQueue.flush(tenant.id, async (mutation) => {
+  const saved = await ledger.execute({
+    tenantId: mutation.tenantId,
+    idempotencyKey: mutation.idempotencyKey,
+    payload: mutation.payload,
+    run: () => ({ status: mutation.payload.status }),
+  });
+  if (!saved.ok) return { kind: "fatal", error: saved.error };
+  return { kind: "synced", duplicate: saved.duplicate };
+});
+const replayCheck = await ledger.execute({
+  tenantId: tenant.id,
+  idempotencyKey: offlineOp.idempotencyKey,
+  payload: offlineOp.payload,
+  run: () => ({ status: "SHOULD_NOT_RUN" }),
+});
+console.log(
+  "13. Offline sync flushed:",
+  flushSummary.synced,
+  "Replay duplicate:",
+  replayCheck.ok && replayCheck.duplicate,
+);
