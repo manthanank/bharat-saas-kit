@@ -2,7 +2,7 @@
 
 **Docs & Overview:** https://bharat-saas-kit.vercel.app · **Case Study:** https://manthanank.dev/projects/bharat-saas-kit
 
-Zero-runtime-dependency TypeScript monorepo extracting battle-tested patterns for **India-first multi-tenant SaaS** — integer-paise INR/GST math, deterministic IST scheduling, crypto/nonces/geofencing, exact-amount UPI webhooks, WhatsApp outbox/fallbacks, role-gated state machines, and PostgreSQL/Supabase RLS blueprints.
+Zero-runtime-dependency TypeScript monorepo extracting battle-tested patterns for **India-first multi-tenant SaaS** — integer-paise INR/GST math, deterministic IST scheduling, crypto/nonces/geofencing, exact-amount UPI webhooks, WhatsApp outbox/fallbacks, role-gated state machines, offline-first sync queues, and PostgreSQL/Supabase RLS blueprints.
 
 ## Packages
 
@@ -14,6 +14,7 @@ Zero-runtime-dependency TypeScript monorepo extracting battle-tested patterns fo
 | [`@bharat-saas-kit/upi`](./packages/upi) | NPCI exact-amount UPI intent URI (`mode=02`), Razorpay QR / Cashfree order request builders, fail-closed raw-body HMAC-SHA256 webhook verification (Razorpay hex, Cashfree case-sensitive Base64, replay-protected demo mode) | Workspace only |
 | [`@bharat-saas-kit/whatsapp`](./packages/whatsapp) | Meta Cloud API `X-Hub-Signature-256` raw-body verification, challenge token check, extensible two-way command parser (`YES`/`SKIP`), opt-in-guarded `wa.me` fallbacks, quiet-hours-aware HMAC-signed durable outbox with exponential backoff & DLQ | Workspace only |
 | [`@bharat-saas-kit/state`](./packages/state) | Generic declarative role-gated state-machine engine, presets for KDS order lifecycle and human-in-the-loop approval workflows, plus an atomic in-memory IST daily token queue mirroring the SQL RPC | Workspace only |
+| [`@bharat-saas-kit/sync`](./packages/sync) | Browser- and Node-safe offline mutation outbox (`IndexedDB` + memory adapters), tenant-scoped FIFO flush with stale-lock recovery, exponential backoff, conflict resolution (`manual`/`server-wins`/`client-wins`/`last-write-wins`), and server idempotency replay ledger | Workspace only |
 | [`@bharat-saas-kit/pg-rls`](./packages/pg-rls) | Hardened SQL templates (`0001_helpers.sql`, `0002_tenancy_queue.sql`, `0003_atomic_rpcs.sql`) supporting both **Supabase JWT** and **vanilla Postgres `SET LOCAL` GUCs**, `FORCE ROW LEVEL SECURITY`, non-recursive role checks, `FOR UPDATE SKIP LOCKED` outbox claiming, and `withRlsContext()` | None |
 
 ## Quick Start
@@ -47,7 +48,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md), [SECURITY.md](./SECURITY.md), and [CHA
 
 ## Example Output
 
-Run `npm run demo` to execute [`examples/full-flow-demo/demo.ts`](./examples/full-flow-demo/demo.ts) end-to-end across all 7 packages using synthetic data:
+Run `npm run demo` to execute [`examples/full-flow-demo/demo.ts`](./examples/full-flow-demo/demo.ts) end-to-end across all 8 packages using synthetic data:
 1. Rotating table QR nonce + Haversine geofence check
 2. Integer-paise GST calculation + exact CGST/SGST split
 3. NPCI dynamic UPI intent URI (`am=126.00`, `mode=02`)
@@ -55,6 +56,7 @@ Run `npm run demo` to execute [`examples/full-flow-demo/demo.ts`](./examples/ful
 5. Role-gated order transition checks
 6. AES-256-GCM PII encryption + normalized phone blind index
 7. Quiet-hours-aware outbox dispatch, command parsing & opt-in promo guard
+8. Offline mutation enqueue, reconnect flush & tenant-scoped idempotent replay ledger
 
 ## License
 

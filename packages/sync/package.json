@@ -1,0 +1,38 @@
+{
+  "name": "@bharat-saas-kit/sync",
+  "version": "0.1.0",
+  "description": "Zero-dependency browser- and Node-safe offline mutation outbox, IndexedDB/memory storage adapters, tenant-scoped idempotent sync queue, backoff, conflict resolution, and server replay ledger.",
+  "license": "MIT",
+  "author": "Manthan Ankolekar",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": ["offline-first", "pwa", "indexeddb", "outbox", "sync-queue", "idempotency", "optimistic-concurrency", "multi-tenant"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://github.com/manthanank/bharat-saas-kit/tree/main/packages/sync#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manthanank/bharat-saas-kit.git",
+    "directory": "packages/sync"
+  },
+  "bugs": {
+    "url": "https://github.com/manthanank/bharat-saas-kit/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "dependencies": {
+    "@bharat-saas-kit/ist": "0.1.0"
+  }
+}

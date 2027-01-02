@@ -2,6 +2,11 @@
 
 All notable changes to `bharat-saas-kit` are documented in this file.
 
+## [Unreleased]
+
+### Added
+- `@bharat-saas-kit/sync`: zero-dependency, browser- and Node-safe offline mutation outbox (`createSyncQueue`), structural `IndexedDB` and deep-cloning memory storage adapters, strict `tenantId` isolation, stale `in_flight` lock recovery, IST timestamping, exponential backoff with optional jitter & `Retry-After` cap, conflict resolution strategies (`manual`, `server-wins`, `client-wins`, `last-write-wins`), and server-side idempotency replay ledger (`createIdempotencyLedger` + `checkOptimisticVersion`).
+
 ## [0.1.0] - 2026-12-30
 
 ### Added
